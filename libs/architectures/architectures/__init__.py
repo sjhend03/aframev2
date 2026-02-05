@@ -3,6 +3,7 @@ from .supervised import (
     SupervisedArchitecture,
     SupervisedFrequencyDomainResNet,
     SupervisedMultiModalResNet,
+    SupervisedMultiModalTimeSplitResNet,
     SupervisedSpectrogramDomainResNet,
     SupervisedTimeDomainResNet,
 )

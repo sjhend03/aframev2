@@ -122,6 +122,10 @@ class BaseAframeDataset(pl.LightningDataModule):
             Highpass filter frequency in Hz.
         lowpass:
             Lowpass filter frequency in Hz.
+        time_highpass:
+            Highpass for the time domain if using MultiModal time split.
+        time_lowpass:
+            Lowpass for the time domain if using MultiModal time split.
         snr_sampler:
             A callable that samples SNRs for the injected signals.
             If `None`, SNRs will be left unchanged.
@@ -173,6 +177,8 @@ class BaseAframeDataset(pl.LightningDataModule):
         fftlength: Optional[float] = None,
         highpass: Optional[float] = None,
         lowpass: Optional[float] = None,
+        time_highpass: Optional[float] = None,
+        time_lowpass: Optional[float] = None,
         snr_sampler: Optional[
             Union[TransformedDist, Callable[[int], Tensor]]
         ] = None,
@@ -461,6 +467,18 @@ class BaseAframeDataset(pl.LightningDataModule):
             self.hparams.sample_rate,
             self.hparams.highpass,
             self.hparams.lowpass,
+        )
+        self.whitener_low = Whiten(
+            self.hparams.fduration,
+            self.hparams.sample_rate,
+            self.hparams.time_highpass,
+            self.hparams.time_lowpass,
+        )
+        self.whitener_high = Whiten(
+            self.hparams.fduration,
+            self.hparams.sample_rate,
+            self.hparams.time_lowpass,
+            None,
         )
         self.projector = aug.WaveformProjector(
             self.hparams.ifos,
