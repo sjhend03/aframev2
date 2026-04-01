@@ -453,6 +453,7 @@ class BaseAframeDataset(pl.LightningDataModule):
         this dataset on its own.
         """
         window_length = self.hparams.kernel_length + self.hparams.fduration
+
         fftlength = self.hparams.fftlength or window_length
         self.psd_estimator = PsdEstimator(
             window_length,

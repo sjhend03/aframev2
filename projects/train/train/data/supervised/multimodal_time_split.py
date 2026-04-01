@@ -1,15 +1,19 @@
 import torch
-
+import h5py
 from train.data.supervised.supervised import SupervisedAframeDataset
-
+import os
 
 class SupervisedMultiModalTimeSplitAframeDataset(SupervisedAframeDataset):
     def build_val_batches(self, background, signals):
         X_bg, X_inj, psds = super().build_val_batches(background, signals)
-        X_bg = self.whitener(X_bg, psds)
+        X_bg_whitened = self.whitener(X_bg, psds)
         X_low_bg = self.whitener_low(X_bg, psds)
         X_high_bg = self.whitener_high(X_bg, psds)
-        X_bg_fft = self.compute_frequency_domain_data(X_bg, psds)
+        X_high_bg = self.crop_to_length(
+            X_high_bg,
+            self.hparams.high_kernel_length
+        )
+        X_bg_fft = self.compute_frequency_domain_data(X_bg_whitened, psds)
         # whiten each view of injections
         X_low_fg = []
         X_high_fg = []
@@ -17,18 +21,18 @@ class SupervisedMultiModalTimeSplitAframeDataset(SupervisedAframeDataset):
         for inj in X_inj:
             inj_low = self.whitener_low(inj, psds)
             inj_high = self.whitener_high(inj, psds)
-            inj = self.whitener(inj, psds)
+            inj_high = self.crop_to_length(
+                inj_high,
+                self.hparams.high_kernel_length
+            )
+            inj_whitened = self.whitener(inj, psds)
             X_low_fg.append(inj_low)
             X_high_fg.append(inj_high)
-            X_fg_fft.append(self.compute_frequency_domain_data(inj, psds))
+            X_fg_fft.append(self.compute_frequency_domain_data(inj_whitened, psds))
 
         X_low_fg = torch.stack(X_low_fg)
         X_high_fg = torch.stack(X_high_fg)
         X_fg_fft = torch.stack(X_fg_fft)
-
-        asds = psds**0.5
-        asds *= 1e23
-        asds = asds.float()
 
         return (X_low_bg, X_high_bg, X_bg_fft), (X_low_fg, X_high_fg, X_fg_fft)
 
@@ -64,6 +68,25 @@ class SupervisedMultiModalTimeSplitAframeDataset(SupervisedAframeDataset):
         X, y, psds = super().inject(X, waveforms)
         X_low = self.whitener_low(X, psds)
         X_high = self.whitener_high(X, psds)
+        X_high = self.crop_to_length(
+            X_high,
+            self.hparams.high_kernel_length
+        )
+        X = self.whitener(X, psds)
         X_fft = self.compute_frequency_domain_data(X, psds)
 
         return (X_low, X_high, X_fft), y
+    
+    def crop_to_length(self, X, target_length):
+        target_size = int(target_length * self.hparams.sample_rate)
+        current_size = X.shape[-1]
+
+        if target_size > current_size:
+            raise ValueError(
+                f"target_size={target_size} exceeds current_size={current_size}"
+            )
+        
+        start = (current_size - target_size) // 2
+        stop = start + target_size
+        return X[..., start:stop]
+    
