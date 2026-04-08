@@ -237,6 +237,7 @@ class SupervisedMultiModalTimeSplitResNet(SupervisedArchitecture):
         time_high_freq_layers: list[int],
         time_low_freq_layers: list[int],
         freq_layers: list[int],
+        use_high_freq_resnet: bool = False,
         time_kernel_size: int = 3,
         freq_kernel_size: int = 3,
         zero_init_residual: bool = False,
@@ -260,17 +261,19 @@ class SupervisedMultiModalTimeSplitResNet(SupervisedArchitecture):
             norm_layer=norm_layer,
         )
 
-        self.time_high_freq_resnet = ResNet1D(
-            in_channels=num_ifos,
-            layers=time_high_freq_layers,
-            classes=time_high_freq_classes,
-            kernel_size=time_kernel_size,
-            zero_init_residual=zero_init_residual,
-            groups=groups,
-            width_per_group=width_per_group,
-            stride_type=stride_type,
-            norm_layer=norm_layer,
-        )
+        self.use_high_freq_resnet = use_high_freq_resnet
+        if use_high_freq_resnet:
+            self.time_high_freq_resnet = ResNet1D(
+                in_channels=num_ifos,
+                layers=time_high_freq_layers,
+                classes=time_high_freq_classes,
+                kernel_size=time_kernel_size,
+                zero_init_residual=zero_init_residual,
+                groups=groups,
+                width_per_group=width_per_group,
+                stride_type=stride_type,
+                norm_layer=norm_layer,
+            )
 
         self.freq_psd_resnet = ResNet1D(
             in_channels=int(num_ifos * 3),
@@ -284,11 +287,17 @@ class SupervisedMultiModalTimeSplitResNet(SupervisedArchitecture):
             norm_layer=norm_layer,
         )
 
-        self.classifier = torch.nn.Linear(time_low_freq_classes + time_high_freq_classes + freq_classes, 1)
+        classifier_dim = time_low_freq_classes + freq_classes
+        if self.use_high_freq_resnet:
+            classifier_dim += time_high_freq_classes
+        self.classifier = torch.nn.Linear(classifier_dim, 1)
 
     def forward(self, X_low, X_high, X_fft):
             time_low_freq_output = self.time_low_freq_resnet(X_low)
-            time_high_freq_output = self.time_high_freq_resnet(X_high)
             freq_domain_output = self.freq_psd_resnet(X_fft)
-            concat = torch.cat([time_low_freq_output, time_high_freq_output, freq_domain_output], dim=-1)
+            outputs = [time_low_freq_output, freq_domain_output]
+            if self.use_high_freq_resnet:
+                time_high_freq_output = self.time_high_freq_resnet(X_high)
+                outputs.insert(1, time_high_freq_output)
+            concat = torch.cat(outputs, dim=-1)
             return self.classifier(concat)

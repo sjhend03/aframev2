@@ -4,14 +4,19 @@ from train.data.supervised.supervised import SupervisedAframeDataset
 import os
 
 class SupervisedMultiModalTimeSplitAframeDataset(SupervisedAframeDataset):
+    def build_transforms(self):
+        super().build_transforms()
+        self.whitener_low = self.whitener
+        self.whitener_high = self.whitener
+
     def build_val_batches(self, background, signals):
         X_bg, X_inj, psds = super().build_val_batches(background, signals)
         X_bg_whitened = self.whitener(X_bg, psds)
-        X_low_bg = self.whitener_low(X_bg, psds)
+        X_low_bg = self.whitener(X_bg, psds)
         X_high_bg = self.whitener_high(X_bg, psds)
         X_high_bg = self.crop_to_length(
             X_high_bg,
-            self.hparams.high_kernel_length
+            1.5
         )
         X_bg_fft = self.compute_frequency_domain_data(X_bg_whitened, psds)
         # whiten each view of injections
@@ -19,11 +24,11 @@ class SupervisedMultiModalTimeSplitAframeDataset(SupervisedAframeDataset):
         X_high_fg = []
         X_fg_fft = []
         for inj in X_inj:
-            inj_low = self.whitener_low(inj, psds)
+            inj_low = self.whitener(inj, psds)
             inj_high = self.whitener_high(inj, psds)
             inj_high = self.crop_to_length(
                 inj_high,
-                self.hparams.high_kernel_length
+                1.5
             )
             inj_whitened = self.whitener(inj, psds)
             X_low_fg.append(inj_low)
@@ -47,30 +52,24 @@ class SupervisedMultiModalTimeSplitAframeDataset(SupervisedAframeDataset):
             size=(num_freqs,),
             mode="linear",
         )
-        mask = torch.ones_like(freqs, dtype=torch.bool)
-        if self.hparams.highpass is not None:
-            mask &= freqs > self.hparams.highpass
-        if self.hparams.lowpass is not None:
-            mask &= freqs < self.hparams.lowpass
-        asds = asds[:, :, mask]
+        asds = asds[:, :, :num_freqs]
 
         asds *= 1e23
         asds = asds.float()
         inv_asd = 1 / asds
 
         X_fft = torch.fft.rfft(X, dim=-1)
-        X_fft = X_fft[:, :, mask]
         X_fft = torch.cat([X_fft.real, X_fft.imag, inv_asd], dim=1)
 
         return X_fft
 
     def inject(self, X, waveforms=None):
         X, y, psds = super().inject(X, waveforms)
-        X_low = self.whitener_low(X, psds)
+        X_low = self.whitener(X, psds)
         X_high = self.whitener_high(X, psds)
         X_high = self.crop_to_length(
             X_high,
-            self.hparams.high_kernel_length
+            1.5
         )
         X = self.whitener(X, psds)
         X_fft = self.compute_frequency_domain_data(X, psds)

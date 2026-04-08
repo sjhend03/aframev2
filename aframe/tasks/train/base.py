@@ -33,8 +33,9 @@ class TrainBaseParameters(law.Task):
     sample_rate = luigi.FloatParameter(
         description="Sample rate of the data in Hz"
     )
-    highpass = luigi.FloatParameter(
-        description="Highpass frequency in Hz to apply during whitening"
+    highpass = luigi.OptionalFloatParameter(
+        description="Highpass frequency in Hz to apply during whitening",
+        default="",
     )
     lowpass = luigi.OptionalFloatParameter(
         description="Lowpass frequency in Hz to apply during whitening",
@@ -113,6 +114,7 @@ class TrainBase(law.Task):
         # logging, profiling, etc.) should be specified in the
         # train projects config.yaml file.
         fftlength = self.fftlength or "null"
+        highpass = self.highpass or "null"
         lowpass = self.lowpass or "null"
         args.append("--data.sample_rate=" + str(self.sample_rate))
         args.append("--data.kernel_length=" + str(self.kernel_length))

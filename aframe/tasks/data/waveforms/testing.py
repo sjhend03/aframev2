@@ -37,8 +37,9 @@ class TestingWaveformsParams(WaveformParams):
         description="Buffer time between the first (last)"
         "waveform and start (end) the test data segment"
     )
-    highpass = luigi.FloatParameter(
-        description="Frequency of highpass filter in Hz"
+    highpass = luigi.OptionalFloatParameter(
+        description="Frequency of highpass filter in Hz",
+        default="",
     )
     lowpass = luigi.OptionalFloatParameter(
         description="Frequency of lowpass filter in Hz",

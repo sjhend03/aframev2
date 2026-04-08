@@ -192,6 +192,7 @@ class BaseAframeDataset(pl.LightningDataModule):
         chunks_per_epoch: int = 1,
         chunk_size: int = 10000,
         verbose: bool = False,
+        high_kernel_length: Optional[float] = None,
     ) -> None:
         super().__init__()
         self.init_logging(verbose)

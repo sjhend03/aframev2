@@ -22,7 +22,7 @@ class ExportParams(law.Task):
     streams_per_gpu = luigi.IntParameter()
     batch_size = luigi.IntParameter()
     psd_length = luigi.FloatParameter()
-    highpass = luigi.FloatParameter()
+    highpass = luigi.OptionalFloatParameter(default="")
     ifos = luigi.ListParameter()
     repository_directory = PathParameter(
         default=paths().results_dir / "model_repo"

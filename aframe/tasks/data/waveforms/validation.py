@@ -32,8 +32,9 @@ class DeployValidationWaveforms(
     snr_threshold = luigi.FloatParameter(
         description="SNR threshold for rejection sampling"
     )
-    highpass = luigi.FloatParameter(
-        description="Frequency of highpass filter in Hz"
+    highpass = luigi.OptionalFloatParameter(
+        description="Frequency of highpass filter in Hz",
+        default="",
     )
     lowpass = luigi.OptionalFloatParameter(
         description="Frequency of lowpass filter in Hz",

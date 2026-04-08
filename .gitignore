@@ -5,3 +5,12 @@
 **/id_rsa
 **/*.hdf5
 **/*.ipynb
+X_bg_high_debug.pt
+export_lightning_ckpt.py
+lightning_logs/
+projects/export/.apptainer.def.swp
+projects/export/export/export_wrappers.py
+projects/export/export_config.yaml
+segments.txt
+temp_export.py
+val_batch_debug.h5
